@@ -226,7 +226,7 @@ PP(pp_const)
     rpp_extend(1);      /* Keep together all PL_op derefs (cSVOP_sv/NORMAL) */
     SV* sv = cSVOP_sv;  /* in this hot pp op. stack_grow() is a function. */
     rpp_push_1(sv);     /* Previously rpp_xpush_1(). */
-    return NORMAL;
+    PP_JUMP_TO(NORMAL);
 }
 
 PP(pp_nextstate)
@@ -246,7 +246,7 @@ PP(pp_gvsv)
             UNLIKELY(PL_op->op_private & OPpLVAL_INTRO)
                 ? save_scalar(cGVOP_gv)
                 : GvSVn(cGVOP_gv));
-    return NORMAL;
+    PP_JUMP_TO(NORMAL);
 }
 
 
@@ -254,13 +254,13 @@ PP(pp_gvsv)
 
 PP(pp_null)
 {
-    return NORMAL;
+    PP_JUMP_TO(NORMAL);
 }
 
 PP(pp_pushmark)
 {
     PUSHMARK(PL_stack_sp);
-    return NORMAL;
+    PP_JUMP_TO(NORMAL);
 }
 
 PP(pp_stringify)
@@ -269,7 +269,7 @@ PP(pp_stringify)
     sv_copypv(TARG, *PL_stack_sp);
     SvSETMAGIC(TARG);
     rpp_replace_1_1_NN(TARG);
-    return NORMAL;
+    PP_JUMP_TO(NORMAL);
 }
 
 PP(pp_gv)
@@ -278,7 +278,7 @@ PP(pp_gv)
     assert(SvTYPE(cGVOP_gv) == SVt_PVGV ||
            (SvTYPE(cGVOP_gv) <= SVt_PVMG && SvROK(cGVOP_gv) && SvTYPE(SvRV(cGVOP_gv)) == SVt_PVCV));
     rpp_xpush_1(MUTABLE_SV(cGVOP_gv));
-    return NORMAL;
+    PP_JUMP_TO(NORMAL);
 }
 
 
@@ -290,7 +290,7 @@ PP(pp_and)
     {
         SV * const sv = *PL_stack_sp;
         if (!SvTRUE_NN(sv))
-            return NORMAL;
+            PP_JUMP_TO(NORMAL);
         else {
             if (PL_op->op_type == OP_AND)
                 rpp_popfree_1_NN();
@@ -336,7 +336,7 @@ PP(pp_padsv_store)
 
     assert(GIMME_V == G_VOID);
     rpp_popfree_1_NN();
-    return NORMAL;
+    PP_JUMP_TO(NORMAL);
 }
 
 
@@ -387,7 +387,7 @@ PP(pp_aelemfastlex_store)
 
     assert(GIMME_V == G_VOID);
     rpp_popfree_1_NN();
-    return NORMAL;
+    PP_JUMP_TO(NORMAL);
 }
 
 PP(pp_sassign)
@@ -435,7 +435,7 @@ PP(pp_sassign)
                 SvRV_set(gv, value);
                 SvREFCNT_inc_simple_void(value);
                 rpp_replace_2_1_NN(left);
-                return NORMAL;
+                PP_JUMP_TO(NORMAL);
             }
         }
 
@@ -507,7 +507,7 @@ PP(pp_sassign)
 #endif
     }
 
-    return NORMAL;
+    PP_JUMP_TO(NORMAL);
 }
 
 PP(pp_cond_expr)
@@ -535,7 +535,7 @@ PP(pp_unstack)
          * misleading line number. */
         PL_curcop = cx->blk_oldcop;
     }
-    return NORMAL;
+    PP_JUMP_TO(NORMAL);
 }
 
 
@@ -616,13 +616,13 @@ PP(pp_concat)
                     : PAD_SV(PL_op->op_targ);
 
     if (rpp_try_AMAGIC_2(concat_amg, AMGf_assign))
-       return NORMAL;
+       PP_JUMP_TO(NORMAL);
 
     SV *right = PL_stack_sp[0];
     SV *left  = PL_stack_sp[-1];
     S_do_concat(aTHX_ left, right, targ, PL_op->op_private & OPpTARGET_MY);
     rpp_replace_2_1_NN(targ);
-    return NORMAL;
+    PP_JUMP_TO(NORMAL);
 }
 
 
@@ -1210,7 +1210,7 @@ PP(pp_multiconcat)
     SvTAINT(targ);
     SvSETMAGIC(targ);
     rpp_push_1(targ);
-    return NORMAL;
+    PP_JUMP_TO(NORMAL);
 
     /* --------------------------------------------------------------
      * Phase 7:
@@ -1439,7 +1439,7 @@ PP(pp_multiconcat)
 
         rpp_popfree_to_NN(PL_stack_sp - stack_adj);
         rpp_push_1(targ);
-        return NORMAL;
+        PP_JUMP_TO(NORMAL);
     }
 }
 
@@ -1522,7 +1522,7 @@ PP(pp_padrange)
         for (i = 0; i <count; i++)
             SvPADSTALE_off(*svp++); /* mark lexical as active */
     }
-    return NORMAL;
+    PP_JUMP_TO(NORMAL);
 }
 
 
@@ -1640,7 +1640,7 @@ PP(pp_readline)
                 else
                     rpp_replace_1_1_NN(targ);
             }
-            return NORMAL;
+            PP_JUMP_TO(NORMAL);
         }
         /* end of unrolled tryAMAGICunTARGETlist */
 
@@ -1680,7 +1680,7 @@ PP(pp_readline)
 PP(pp_eq)
 {
     if (rpp_try_AMAGIC_2(eq_amg, AMGf_numeric))
-        return NORMAL;
+        PP_JUMP_TO(NORMAL);
 
     SV *right = PL_stack_sp[0];
     SV *left  = PL_stack_sp[-1];
@@ -1748,7 +1748,7 @@ PP(pp_preinc)
     else /* Do all the PERL_PRESERVE_IVUV and hard cases in sv_inc */
         sv_inc(sv);
     SvSETMAGIC(sv);
-    return NORMAL;
+    PP_JUMP_TO(NORMAL);
 }
 
 
@@ -1767,7 +1767,7 @@ PP(pp_predec)
     else /* Do all the PERL_PRESERVE_IVUV and hard cases  in sv_dec */
         sv_dec(sv);
     SvSETMAGIC(sv);
-    return NORMAL;
+    PP_JUMP_TO(NORMAL);
 }
 
 
@@ -1779,11 +1779,11 @@ PP(pp_or)
     PERL_ASYNC_CHECK();
     sv = *PL_stack_sp;
     if (SvTRUE_NN(sv))
-        return NORMAL;
+        PP_JUMP_TO(NORMAL);
     else {
         if (PL_op->op_type == OP_OR)
             rpp_popfree_1_NN();
-        return cLOGOP->op_other;
+        PP_JUMP_TO(cLOGOP->op_other);
     }
 }
 
@@ -1802,14 +1802,14 @@ PP(pp_defined)
         if (UNLIKELY(!sv || !SvANY(sv))) {
             if (op_type == OP_DOR)
                 rpp_popfree_1();
-            return cLOGOP->op_other;
+            PP_JUMP_TO(cLOGOP->op_other);
         }
     }
     else {
         /* OP_DEFINED */
         if (UNLIKELY(!sv || !SvANY(sv))) {
             rpp_replace_1_1(&PL_sv_no);
-            return NORMAL;
+            PP_JUMP_TO(NORMAL);
         }
     }
 
@@ -1834,14 +1834,14 @@ PP(pp_defined)
 
     if (is_dor) {
         if(defined) 
-            return NORMAL;
+            PP_JUMP_TO(NORMAL);
         if(op_type == OP_DOR)
             rpp_popfree_1_NN();
-        return cLOGOP->op_other;
+        PP_JUMP_TO(cLOGOP->op_other);
     }
     /* assuming OP_DEFINED */
     rpp_replace_1_IMM_NN(defined ? &PL_sv_yes : &PL_sv_no);
-    return NORMAL;
+    PP_JUMP_TO(NORMAL);
 }
 
 
@@ -1855,7 +1855,7 @@ PP(pp_add)
     NV nv;
 
     if (rpp_try_AMAGIC_2(add_amg, AMGf_assign|AMGf_numeric))
-        return NORMAL;
+        PP_JUMP_TO(NORMAL);
 
     svr = PL_stack_sp[0];
     svl = PL_stack_sp[-1];
@@ -2053,7 +2053,7 @@ PP(pp_add)
 
   ret:
     rpp_replace_2_1_NN(targ);
-    return NORMAL;
+    PP_JUMP_TO(NORMAL);
 }
 
 
@@ -2093,7 +2093,7 @@ PP(pp_aelemfast)
 
   ret:
     rpp_xpush_1(sv);
-    return NORMAL;
+    PP_JUMP_TO(NORMAL);
 }
 
 PP(pp_join)
@@ -2103,7 +2103,7 @@ PP(pp_join)
     do_join(TARG, *MARK, MARK, PL_stack_sp);
     rpp_popfree_to_NN(MARK - 1);
     rpp_push_1(TARG);
-    return NORMAL;
+    PP_JUMP_TO(NORMAL);
 }
 
 
@@ -2206,7 +2206,7 @@ PP(pp_print)
     rpp_popfree_to_NN(ORIGMARK);
     if ((PL_op->op_flags & OPf_WANT) != OPf_WANT_VOID)
         rpp_xpush_IMM(retval);
-    return NORMAL;
+    PP_JUMP_TO(NORMAL);
 }
 
 
@@ -2408,7 +2408,7 @@ PP(pp_padhv)
 
     if (PL_op->op_flags & OPf_REF) {
         rpp_push_1(TARG);
-        return NORMAL;
+        PP_JUMP_TO(NORMAL);
     }
     else if (PL_op->op_private & OPpMAYBE_LVSUB) {
         const I32 flags = is_lvalue_sub();
@@ -2417,15 +2417,16 @@ PP(pp_padhv)
                 /* diag_listed_as: Can't return %s to lvalue scalar context */
                 croak("Can't return hash to lvalue scalar context");
             rpp_push_1(TARG);
-            return NORMAL;
+            PP_JUMP_TO(NORMAL);
         }
     }
 
     gimme = GIMME_V;
 
-    return S_padhv_rv2hv_common(aTHX_ (HV*)TARG, gimme,
-                        cBOOL(PL_op->op_private & OPpPADHV_ISKEYS),
-                        0 /* has_targ*/);
+    PP_JUMP_TO(S_padhv_rv2hv_common(
+        aTHX_ (HV*)TARG, gimme, cBOOL(PL_op->op_private & OPpPADHV_ISKEYS),
+        0 /* has_targ*/
+    ));
 }
 
 
@@ -3646,7 +3647,7 @@ PP(pp_aassign)
         }
     }
 
-    return NORMAL;
+    PP_JUMP_TO(NORMAL);
 }
 
 
@@ -3687,7 +3688,7 @@ PP(pp_qr)
         SvTAINTED_on(SvRV(rv));
     }
     rpp_xpush_1(rv);
-    return NORMAL;
+    PP_JUMP_TO(NORMAL);
 }
 
 static bool
@@ -4515,7 +4516,7 @@ PP(pp_helem)
 
   ret:
     rpp_replace_2_1_NN(retsv);
-    return NORMAL;
+    PP_JUMP_TO(NORMAL);
 }
 
 
@@ -4687,7 +4688,7 @@ PP(pp_multideref)
                         I32 discard = (GIMME_V == G_VOID) ? G_DISCARD : 0;
                         sv = av_delete((AV*)sv, elem, discard);
                         if (discard)
-                            return NORMAL;
+                            PP_JUMP_TO(NORMAL);
                         if (!sv)
                             sv = &PL_sv_undef;
                     }
@@ -4756,7 +4757,7 @@ PP(pp_multideref)
                     rpp_replace_1_1_NN(sv);
                 else
                     rpp_xpush_1(sv);
-                return NORMAL;
+                PP_JUMP_TO(NORMAL);
             }
             /* NOTREACHED */
 
@@ -4877,7 +4878,7 @@ PP(pp_multideref)
                         I32 discard = (GIMME_V == G_VOID) ? G_DISCARD : 0;
                         sv = hv_delete_ent((HV*)sv, keysv, discard, 0);
                         if (discard)
-                            return NORMAL;
+                            PP_JUMP_TO(NORMAL);
                         if (!sv)
                             sv = &PL_sv_undef;
                     }
@@ -5536,7 +5537,7 @@ PP(pp_subst)
         else
             rpp_push_1(ret);
         LEAVE_SCOPE(oldsave);
-        return NORMAL;
+        PP_JUMP_TO(NORMAL);
     }
     PL_curpm = pm;
 
@@ -5914,7 +5915,7 @@ PP(pp_subst)
     SvSETMAGIC(TARG); /* PL_tainted must be correctly set for this mg_set */
     TAINT_NOT;
     LEAVE_SCOPE(oldsave);
-    return NORMAL;
+    PP_JUMP_TO(NORMAL);
 }
 
 
@@ -6019,7 +6020,7 @@ PP(pp_grepwhile)
             }
         }
 
-        return NORMAL;
+        PP_JUMP_TO(NORMAL);
     }
     else {
         SV *src;
@@ -6862,7 +6863,7 @@ PP(pp_entersub)
             }
         }
         LEAVE;
-        return NORMAL;
+        PP_JUMP_TO(NORMAL);
     }
 }
 
@@ -6983,7 +6984,7 @@ PP(pp_aelem)
 
   ret:
     rpp_replace_2_1_NN(retsv);
-    return NORMAL;
+    PP_JUMP_TO(NORMAL);
 }
 
 SV*
@@ -7143,7 +7144,7 @@ PP(pp_method)
         SV* const rmeth = SvRV(meth);
         if (SvTYPE(rmeth) == SVt_PVCV) {
             rpp_replace_1_1_NN(rmeth);
-            return NORMAL;
+            PP_JUMP_TO(NORMAL);
         }
     }
 
@@ -7153,7 +7154,7 @@ PP(pp_method)
     assert(gv);
 
     rpp_replace_1_1_NN(isGV(gv) ? MUTABLE_SV(GvCV(gv)) : MUTABLE_SV(gv));
-    return NORMAL;
+    PP_JUMP_TO(NORMAL);
 }
 
 #define METHOD_CHECK_CACHE(stash,cache,meth) 				\
@@ -7164,7 +7165,7 @@ PP(pp_method)
              == (PL_sub_generation + HvMROMETA(stash)->cache_gen)))	\
         {								\
             rpp_xpush_1(MUTABLE_SV(GvCV(gv)));				\
-            return NORMAL;						\
+            PP_JUMP_TO(NORMAL);						\
         }								\
     }									\
 
@@ -7182,7 +7183,7 @@ PP(pp_method_named)
     assert(gv);
 
     rpp_xpush_1(isGV(gv) ? MUTABLE_SV(GvCV(gv)) : MUTABLE_SV(gv));
-    return NORMAL;
+    PP_JUMP_TO(NORMAL);
 }
 
 PP(pp_method_super)
@@ -7204,7 +7205,7 @@ PP(pp_method_super)
     assert(gv);
 
     rpp_xpush_1(isGV(gv) ? MUTABLE_SV(GvCV(gv)) : MUTABLE_SV(gv));
-    return NORMAL;
+    PP_JUMP_TO(NORMAL);
 }
 
 PP(pp_method_redir)
@@ -7221,7 +7222,7 @@ PP(pp_method_redir)
     assert(gv);
 
     rpp_xpush_1(isGV(gv) ? MUTABLE_SV(GvCV(gv)) : MUTABLE_SV(gv));
-    return NORMAL;
+    PP_JUMP_TO(NORMAL);
 }
 
 PP(pp_method_redir_super)
@@ -7241,7 +7242,7 @@ PP(pp_method_redir_super)
     assert(gv);
 
     rpp_xpush_1(isGV(gv) ? MUTABLE_SV(GvCV(gv)) : MUTABLE_SV(gv));
-    return NORMAL;
+    PP_JUMP_TO(NORMAL);
 }
 
 /*

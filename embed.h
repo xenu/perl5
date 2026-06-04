@@ -50,6 +50,7 @@
 #   undef NETDB_R_OBSOLETE
 #   undef new_XPV
 #   undef new_XPVIV
+#   undef PP_JUMP_TO
 #   undef SHY_NATIVE
 #   undef sv_2num
 #   undef sv_has_valuemagic

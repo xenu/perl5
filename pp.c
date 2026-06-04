@@ -1411,7 +1411,7 @@ PP(pp_multiply)
                     : PAD_SV(PL_op->op_targ);
 
     if (rpp_try_AMAGIC_2(mult_amg, AMGf_assign|AMGf_numeric))
-        return NORMAL;
+        PP_JUMP_TO(NORMAL);
 
     SV *svr = PL_stack_sp[0];
     SV *svl = PL_stack_sp[-1];
@@ -1524,7 +1524,7 @@ PP(pp_multiply)
 
   ret:
     rpp_replace_2_1_NN(targ);
-    return NORMAL;
+    PP_JUMP_TO(NORMAL);
 }
 
 
@@ -1535,7 +1535,7 @@ PP(pp_divide)
                     : PAD_SV(PL_op->op_targ);
 
     if (rpp_try_AMAGIC_2(div_amg, AMGf_assign|AMGf_numeric))
-        return NORMAL;
+        PP_JUMP_TO(NORMAL);
 
     SV *svr = PL_stack_sp[0];
     SV *svl = PL_stack_sp[-1];
@@ -1651,7 +1651,7 @@ PP(pp_divide)
 
   ret:
     rpp_replace_2_1_NN(targ);
-    return NORMAL;
+    PP_JUMP_TO(NORMAL);
 }
 
 
@@ -2819,12 +2819,12 @@ PP(pp_negate)
     dTARGET;
 
     if (rpp_try_AMAGIC_1(neg_amg, AMGf_numeric))
-        return NORMAL;
+        PP_JUMP_TO(NORMAL);
 
     SV * const sv = *PL_stack_sp;
 
     if (SvPOKp(sv) && S_negate_string(aTHX))
-        return NORMAL;
+        PP_JUMP_TO(NORMAL);
 
     {
 
@@ -2864,7 +2864,7 @@ PP(pp_negate)
   ret:
     if (LIKELY(targ != sv))
         rpp_replace_1_1_NN(TARG);
-    return NORMAL;
+    PP_JUMP_TO(NORMAL);
 }
 
 
@@ -3507,7 +3507,7 @@ PP(pp_sin)
     assert(amg_type != fallback_amg);
 
     if (rpp_try_AMAGIC_1(amg_type, 0))
-        return NORMAL;
+        PP_JUMP_TO(NORMAL);
 
     {
       SV * const arg = *PL_stack_sp;
@@ -3544,7 +3544,7 @@ PP(pp_sin)
       }
       TARGn(result, 1);
       rpp_replace_1_1_NN(TARG);
-      return NORMAL;
+      PP_JUMP_TO(NORMAL);
     }
 }
 
