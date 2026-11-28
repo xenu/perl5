@@ -61,7 +61,7 @@ static OP* S_##xsppw_name##_norc(pTHX)
 
 #define PP(s) OP * Perl_##s(pTHX)
 
-#define PP_JUMP_TO(x) do { OP *op = x; PL_op = op; if (!op) return op; else __attribute__((musttail)) return ((op)->op_ppaddr(aTHX)); } while (0)
+#define PP_JUMP_TO(x) do { OP *op = x; PL_op = op; if (UNLIKELY(!op)) return op; else __attribute__((musttail)) return ((op)->op_ppaddr(aTHX)); } while (0)
 
 /*
 =for apidoc_section $stack
